@@ -3,13 +3,29 @@ Welcome to the pcf wiki!
 Table of Contents
 ===================
 
+* [A High-Level Compiler for Digital Twins](#a-high-level-compiler-for-digital-twins)
+* [Architecture](#architecture)
 * [Declarative Synchronization](#declarative-synchronization)
 * [Minimized Runtime Error and Testing](#minimized-runtime-error-and-testing)
 * [Single Source of Truth](#single-source-of-truth)
 * [Empowering Lossless Synchronization](#empowering-lossless-synchronization)
 * [Intermediate Representation](#intermediate-representation)
 * [What is the difference between a Connector and a Loader?](#what-is-the-difference-between-a-connector-and-a-loader)
+* [Road Map](#road-map)
 
+# A High-Level Compiler for Digital Twins
+
+| PCF | Programming Language | 
+| --- | -------------------- | 
+| PCF-based Connector | Source File | 
+| Nodes | [Lexical Tokens](https://en.wikipedia.org/wiki/Lexical_analysis#Tokenization) | 
+| [RepoTree](https://github.com/iTwin/pcf/blob/16a1656f0a4beea009682b68cb66f4265e997924/core/src/Node.ts#L19) | [Abstract Syntax Tree](https://en.wikipedia.org/wiki/Abstract_syntax_tree) | 
+| PCF Core | [Compiler Program](https://en.wikipedia.org/wiki/Compiler) | 
+| Synchronized iModel | [Executable](https://en.wikipedia.org/wiki/Executable) | 
+
+# Architecture
+
+![Architecture Diagram](https://github.com/iTwin/pcf/blob/main/docs/architecture.png)
 
 ## Declarative Synchronization
 
@@ -64,4 +80,16 @@ With    PCF: data source A == Loader    for A => IR Model == PConnector => iMode
 ```
 
 This new architecture separates the concern of accessing an external data from the connector so that we can reuse a connector to populate iModels. It's much easier to write a Loader than to write a full-blown Connector as you don't have to deal with the intricacies in the iTwin.js world. It requires zero expertise in iTwin.js to write a Loader. As long as there's a **Loader** for a data format, its data can be imported into an iModel through PCF.
+
+
+# Road Map
+
+- handles multiple source files in a single job?
+- add a full suite of command line offerings
+- add wrappers for other programming languages
+- read large JSON (https://github.com/uhop/stream-json)
+- track data lineage, add a wrapper around Element classes that records the transformations, maybe useful for iModel exporter
+- dynamically infer the relationship between external entities
+- update elements in parallel by forking Node processes
+
 
