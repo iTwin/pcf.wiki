@@ -82,14 +82,4 @@ With    PCF: data source A == Loader    for A => IR Model == PConnector => iMode
 This new architecture separates the concern of accessing an external data from the connector so that we can reuse a connector to populate iModels. It's much easier to write a Loader than to write a full-blown Connector as you don't have to deal with the intricacies in the iTwin.js world. It requires zero expertise in iTwin.js to write a Loader. As long as there's a **Loader** for a data format, its data can be imported into an iModel through PCF.
 
 
-# Road Map
-
-- handles multiple source files in a single job?
-- add a full suite of command line offerings
-- add wrappers for other programming languages
-- read large JSON (https://github.com/uhop/stream-json)
-- track data lineage, add a wrapper around Element classes that records the transformations, maybe useful for iModel exporter
-- dynamically infer the relationship between external entities
-- update elements in parallel by forking Node processes
-
 
