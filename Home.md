@@ -11,7 +11,6 @@ Table of Contents
 * [Empowering Lossless Synchronization](#empowering-lossless-synchronization)
 * [Intermediate Representation](#intermediate-representation)
 * [What is the difference between a Connector and a Loader?](#what-is-the-difference-between-a-connector-and-a-loader)
-* [Road Map](#road-map)
 
 # A High-Level Compiler for Digital Twins
 
