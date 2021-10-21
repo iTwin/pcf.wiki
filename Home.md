@@ -48,7 +48,7 @@ As both of your connector and source data evolve, it is often that two types of 
 
 As we are constantly dealing with changes, it is important to have an easy way to precisely capture these changes and inform downstream iTwin.js applications about them. PCF solves this problem by making **DMO** the SSOT of the mappings between source schema and EC schema and making **Node** the SSOT of the hierarchy of mapped EC Entities within the source discipline.
 
-Sometimes you may want to define and update your own schema (called "dynamic schema" in EC terms) to better represent your source schema in the EC world. With PCF, you no longer need to hand-write a xml EC Schema, it is auto-generated and imported into your iModel if you have defined your own EC classes in **DMOs**. Traditional iTwin Connectors keep schema in a separate xml file and embed mapping details across source files. If dynamic schema is not known before runtime and it's based on the external data, you can [programatically generate DMOs](https://github.com/iTwin/pcf#programmatically-generate-dmos).
+Sometimes you may want to define and update your own schema (called "dynamic schema" in EC terms) to better represent your source schema in the EC world. With PCF, you no longer need to hand-write a xml EC Schema, it is auto-generated and imported into your iModel if you have defined your own EC classes in **DMOs**. If dynamic schema is not known before runtime and it's based on the external data, you can [programatically generate DMOs](https://github.com/iTwin/pcf#programmatically-generate-dmos).
 
 ## Empowering Lossless Synchronization
 
