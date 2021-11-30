@@ -17,8 +17,9 @@ Table of Contents
 | PCF | Programming Language | 
 | --- | -------------------- | 
 | PCF-based Connector | Source File | 
-| Nodes | [Lexical Tokens](https://en.wikipedia.org/wiki/Lexical_analysis#Tokenization) | 
+| [Nodes](https://github.com/iTwin/pcf/blob/248d3af7e1a1d6562b173f3f9ff3616528f62bf0/core/src/Node.ts#L100) | [Lexical Tokens](https://en.wikipedia.org/wiki/Lexical_analysis#Tokenization) | 
 | [RepoTree](https://github.com/iTwin/pcf/blob/16a1656f0a4beea009682b68cb66f4265e997924/core/src/Node.ts#L19) | [Abstract Syntax Tree](https://en.wikipedia.org/wiki/Abstract_syntax_tree) | 
+| [IRModel](https://github.com/iTwin/pcf/blob/248d3af7e1a1d6562b173f3f9ff3616528f62bf0/core/src/IRModel.ts#L18) | [Intermediate Representation](https://en.wikipedia.org/wiki/Intermediate_representation) |
 | PCF Core | [Compiler Program](https://en.wikipedia.org/wiki/Compiler) | 
 | Synchronized iModel | [Executable](https://en.wikipedia.org/wiki/Executable) | 
 
