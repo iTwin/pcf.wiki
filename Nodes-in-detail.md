@@ -2,7 +2,7 @@
 
 This page documents the different node types in PCF. It contains everything you need to build an iModel.
 
-The universe of an iModel has four fundamental components: elements, models, and aspects, and the relationships that unite them.
+The universe of an iModel has four fundamental components: elements, models, and aspects, and the relationships that connect them.
 
 Each node is responsible for exactly one IR entity in PCF and transforming its IR instances into EC instances. There are a few exceptions. Some nodes, like `ModelNode`, stand for exactly one EC instance in the iModel, and aren't responsible for any IR entities. You'll know if a node is responsible for an IR entity if PCF makes you attach a DMO to it. The IR entity is tucked away in the DMO.
 
@@ -14,14 +14,16 @@ If you're intimately familiar with BIS and EC, you may notice that PCF has taken
 
 Here are all of them. `ModeledElementNode` is new in `0.4.0-beta-1` and has not yet been published.
 
-- [`SubjectNode`](#subjects)
-- [`ModelNode`](#models)
-- [`ElementNode`](#elements)
-- [`ModeledElementNode`](#modeled-elements)
-- [`RelationshipNode`](#relationships)
-- [`RelatedElementNode`](#navigation-properties)
-- [`ElementAspectNode`](#aspects)
-- [`LoaderNode`](#loaders)
+Node type                                        | DMOs
+-------------------------------------------------|-----------------
+[`SubjectNode`](#subjects)                       | None
+[`ModelNode`](#models)                           | None
+[`ElementNode`](#elements)                       | `ElementDMO` or `ElementWithParentDMO`
+[`ModeledElementNode`](#modeled-elements)        | `ElementDMO` or `ElementWithParentDMO`
+[`RelationshipNode`](#relationships)             | `RelationshipDMO`
+[`RelatedElementNode`](#navigation-properties)   | `RelatedElementDMO`
+[`ElementAspectNode`](#aspects)                  | `ElementAspectDMO`
+[`LoaderNode`](#loaders)                         | None
 
 
 ## Subjects
@@ -53,13 +55,15 @@ Every element in PCF must have exactly one of two properties: a model, or a pare
 1. The model property must point to a model node. The element will nest inside of the top-level model.
 2. The parent property can point to either another element node or a modeled element node. If it points to another element it will become a child of that element, and you can specify the class of the embedding relationship. If it points to a modeled element, it will nest inside of the submodel that belongs to that element.
 
-In summary, submodels in PCF behave like parent-child relationships. PCF assumes that a child element lives in the same model as its parent, so you can give an element a submodel and pretend it's just a regular element. PCF images an iModel as a forest of trees dangling from each of the top-level models. More on modeled elements right now.
+To decide what DMO to attach to your element, ask yourself, does my element need a parent or a model? If it's the former, make an object of type `ElementWithParentDMO`, otherwise make one of type `ElementDMO`. The only difference between the two is `ElementWithParentDMO` requires a parent property so things are less likely to go wrong at runtime.
+
+In summary, submodels in PCF behave like parent-child relationships. PCF assumes that a child element lives in the same model as its parent, so you can give an element a submodel and pretend it's just a regular element. PCF imagines an iModel as a forest of trees dangling from each of the top-level models. More on modeled elements right now.
 
 ## Modeled elements
 
 If you want to give an element a submodel, use a modeled element node. It's the same as a regular element except that you have to give it the class of the model [you want it to own](https://www.itwinjs.org/bis/domains/biscore.ecschema/#modelmodelselement).
 
-In the diagram below, the tree on the left is a subtree of an iModel seen through the eyes of BIS. On the right is the same subtree as seen by PCF. The rectangles are models, and the circles elements. In the left subtree, the dashed element represents a submodeled element. In the right subtree, that same element looks like it only contains children. The submodel is abstracted away even though the effect is the same.
+In the diagram below, the tree on the left is a subtree of an iModel seen through the eyes of BIS. On the right is the same subtree as seen by PCF. The rectangles are models, and the circles elements. In the left subtree, the dashed element represents a modeled element. In the right subtree, that same element looks like it only contains children. The submodel is abstracted away even though the effect is the same.
 
 ```mermaid
 flowchart LR
@@ -91,13 +95,35 @@ flowchart LR
 
 ## Relationships
 
-`// TODO`
+Relationship nodes in PCF map to link-table relationships in BIS. These are distinct from navigation properties, or foreign-key relationships. The iTwin API has its own API for each. Link-table relationships are handled by the [`Relationship`](https://www.itwinjs.org/reference/core-backend/relationships/relationship) class, while foreign-key relationships are handled by the [`RelatedElement`](https://www.itwinjs.org/reference/core-common/entities/relatedelement) class.
+
+A relationship node takes an element node to act as the source of the relationship and an element node to act as the target. Because element nodes are each responsible for an IR entity, a relationship node defines a relationship between two IR entities. PCF is also capable of hanging relationships between EC instances that already exist in the iModel, but you should rarely need that capability.
+
+For most purposes, to make your `RelationshipDMO`, set the `fromType` and `toType` properties to `'IREntity'`. Then fill in the `fromAttr` and `toAttr` properties which allow PCF to find the keys of the IR instances you're relating in your source data. If you're using JSON data, say, these are the property names that store these keys.
 
 ## Navigation properties
 
-`// TODO`
+The good news is that if you read the section on [relationship nodes](#relationships) navigation properties are nearly the same.
+
+The `toAttr` refers to the attribute of the relationship IR instances in your source data that holds the key of the IR instance that will be receiving the foreign key.
+
+Never mind, that's confusing. Let's try that again.
+
+Take the relationship [`bis:ExternalSourceIsInRepository`](https://www.itwinjs.org/bis/domains/biscore.ecschema/#externalsourceisinrepository). The source multiplicity is zero or more, and the target multiplicity is zero or one, from external sources to repository. If you [think about it for a second](https://www.itwinjs.org/bis/guide/fundamentals/relationship-fundamentals/#navigation-properties) this means that the external sources must eat the foreign key, because there are potentially infinitely many of them and only one repository. They must _point at_ the repository, so our `toAttr` is going to be IR instances that make external sources.
+
+There's one more thing we have to stick in our `RelatedElementDMO`. That's the obtuse property `ecProperty`. This means: What does the TypeScript API call this navigation property when we're trying to construct our target type, in our case, an `ExternalSourceAspect`?
+
+To answer this, we pull up the [iTwin reference](https://www.itwinjs.org/reference) and search for `ExternalSourceAspectProps`.
+
+[Found it](https://www.itwinjs.org/reference/core-common/entities/externalsourceaspectprops).
+
+Sure enough, the navigation property that points at a repository is called `source`, so we use that for `ecProperty`.
+
+Alternatively, you can consult the the [BIS reference](https://www.itwinjs.org/bis/domains/biscore.ecschema/#externalsourceaspect) and look at the property name of the navigation property you want, but make sure it's compatible with the iTwin "props" type. We need `source` and not `Source`. JavaScript property names are case-sensitive.
 
 ## Aspects
+
+PCF does not currently support `bis:ElementMultiAspect`'s due to limitations of the iTwin libraries.
 
 `// TODO`
 
