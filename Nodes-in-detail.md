@@ -55,9 +55,68 @@ Every element in PCF must have exactly one of two properties: a model, or a pare
 1. The model property must point to a model node. The element will nest inside of the top-level model.
 2. The parent property can point to either another element node or a modeled element node. If it points to another element it will become a child of that element, and you can specify the class of the embedding relationship. If it points to a modeled element, it will nest inside of the submodel that belongs to that element.
 
-To decide what DMO to attach to your element, ask yourself, does my element need a parent or a model? If it's the former, make an object of type `ElementWithParentDMO`, otherwise make one of type `ElementDMO`. The only difference between the two is `ElementWithParentDMO` requires a parent property so things are less likely to go wrong at runtime.
+In summary, submodels in PCF behave like parent-child relationships. PCF assumes that a child element lives in the same model as its parent, so you can give an element a submodel and pretend it's just a regular element. PCF imagines an iModel as a forest of trees dangling from each of the top-level models.
 
-In summary, submodels in PCF behave like parent-child relationships. PCF assumes that a child element lives in the same model as its parent, so you can give an element a submodel and pretend it's just a regular element. PCF imagines an iModel as a forest of trees dangling from each of the top-level models. More on modeled elements right now.
+To decide what DMO to attach to your element, ask yourself, does my element need a parent or a model? If it's the former, make an object of type `ElementWithParentDMO`, otherwise make one of type `ElementDMO`. The only difference between the two is `ElementWithParentDMO` requires a `parentAttr` property, which specifies the attribute of the IR instances in the source data that holds the key of the parent IR instance.
+
+Let's do an example. Say you're using the JSON loader, so your IR instances look like this, divided into two IR entities: `tree` and `apple`.
+
+```json
+{
+    "tree": [
+        {
+            "key": "orchard-avenue",
+            "season": "fall"
+        },
+        {
+            "key": "pastoral-drive",
+            "season": "winter"
+        }
+    ],
+    "apple": [
+        {
+            "key": "yellow apple",
+            "tree": "orchard-avenue",
+            "ripeness": "firm"
+        },
+        {
+            "key": "going-into-crosshatch-pie apple",
+            "tree": "orchard-avenue",
+            "ripeness": "just right"
+        },
+        {
+            "key": "green apple",
+            "tree": "orchard-avenue",
+            "ripeness": "brick"
+        }
+    ]
+}
+```
+
+We'll have two element nodes for these IR entities, because each element node is responsible for an IR entity and acts as the mold into which we pour its IR instances. We want our apple elements to be children of their trees. They are not redundant with the tree, but give the model more detail.
+
+```ts
+const tree = new pcf.ElementNode(this, {
+    key: "tree-node",
+    model: treeModel,
+    dmo: treeDMO,
+});
+
+const apple = new pcf.ElementNode(this, {
+    key: "apple-node",
+    parent: tree,
+    dmo: appleDMO,
+});
+```
+
+```ts
+const appleDMO: pcf.ElementDMO = {
+    irEntity: "apple",
+    ecElement: PhysicalObject.classFullName,
+    parentAttr: "tree",
+    // ...
+};
+```
 
 ## Modeled elements
 
