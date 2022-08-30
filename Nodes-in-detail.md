@@ -57,6 +57,22 @@ Every element in PCF must have exactly one of two properties: a model, or a pare
 
 In summary, submodels in PCF behave like parent-child relationships. PCF assumes that a child element lives in the same model as its parent, so you can give an element a submodel and pretend it's just a regular element. PCF imagines an iModel as a forest of trees dangling from each of the top-level models.
 
+```mermaid
+flowchart TD
+    19([model node]) --- 10 & 1(( ))
+    1 --- 2(( )) & 3(( ))
+    3 --- 4(( ))
+    10(( )) --- 11(( )) --- 12(( )) & 13(( ))
+    12 --- 15(( ))
+    13 --- 16(( ))
+    15 --- 17(( )) & 18(( ))
+
+    5([model node]) --- 6(( ))
+    6 --- 7(( )) & 8(( ))
+
+    9([subject node]) --- 5 & 19
+```
+
 To decide what DMO to attach to your element, ask yourself, does my element need a parent or a model? If it's the former, make an object of type `ElementWithParentDMO`, otherwise make one of type `ElementDMO`. The only difference between the two is `ElementWithParentDMO` requires a `parentAttr` property, which specifies the attribute of the IR instances in the source data that holds the key of the parent IR instance.
 
 Let's do an example. Say you're using the JSON loader, so your IR instances look like this, divided into two IR entities: `tree` and `apple`.
@@ -137,6 +153,7 @@ flowchart LR
     end
 
     subgraph pcf [" "]
+        19([model node]) --- 10
         10(( )) --- 11(( )) --- 12(( )) & 13(( ))
         12 --- 15(( ))
         13 --- 16(( ))
@@ -184,8 +201,12 @@ Alternatively, you can consult the the [BIS reference](https://www.itwinjs.org/b
 
 PCF does not currently support `bis:ElementMultiAspect`'s due to limitations of the iTwin libraries.
 
-`// TODO`
+`// TODO; API needs work for this node`
 
 ## Loaders
 
-`// TODO`
+The loader node in PCF stores all the information about your IR model that PCF needs to know to hydrate it, including a loader object. The IR model consists of IR entities and IR instances, found in your source data. When you provide a job to your connector, you specify the key of the loader node you want to use as well as the key of the subject node you want to operate on, called the _job subject_ in BIS lingo.
+
+The loader object itself lists the keys of the IR entities to synchronize specified as `string[]` in its `entities` and `relationships` properties, as well as the default primary key attribute of your IR instances if no mapping is given to the loader of entities to primary key attributes.
+
+In the iModel, the loader node is transformed into a repository link, so loaders must always be placed in link models. Actually, BIS doesn't mind if you put them in the repository model, but PCF has no concept of a repository model. PCF writes information about the job to this repository, including the time and the loader's format and entities.
