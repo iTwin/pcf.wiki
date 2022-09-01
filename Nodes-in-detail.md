@@ -214,3 +214,5 @@ The loader node in PCF stores all the information about your IR model that PCF n
 The loader object itself lists the keys of the IR entities to synchronize specified as `string[]` in its `entities` and `relationships` properties, as well as the default primary key attribute of your IR instances if no mapping is given to the loader of entities to primary key attributes.
 
 In the iModel, the loader node is transformed into a repository link, so loaders must always be placed in link models. Actually, BIS doesn't mind if you put them in the repository model, but PCF has no concept of a repository model. PCF writes information about the job to this repository, including the time and the loader's format and entities.
+
+A word of caution: if `enableDelete` is asserted in the connector's `JobArgs` and you run your connector twice under the same subject, first with one loader, and then with another, PCF will forget about the elements it saw during the first pass and delete them on the second. This is not desirable, and we should support providing a sequence of loaders for these types of operations.
