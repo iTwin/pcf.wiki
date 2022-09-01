@@ -177,6 +177,10 @@ A relationship node takes an element node to act as the source of the relationsh
 
 For most purposes, to make your `RelationshipDMO`, set the `fromType` and `toType` properties to `'IREntity'`. Then fill in the `fromAttr` and `toAttr` properties which allow PCF to find the keys of the IR instances you're relating in your source data. If you're using JSON data, say, these are the property names that store these keys.
 
+A limitation of PCF is that link-table relationships can't be moved once they're inserted into the iModel, unless the source or target elements are destroyed during the iModel pruning phase of synchronization. iTwin considers a link-table relationship to consist of three pieces: the class of the relationship, the source element, and the target element. If any part of this triple changes, like when you edit your `RelationshipNode`, PCF will consider it a new relationship despite the relationship IR instance having a unique key stuck to it.
+
+In my opinion, this behavior is counterintuitive and may be worth addressing in an update to PCF. The issue is implementation: [`fir`](https://github.com/jackson-at-bentley/fir) is a declarative synchronizer that supports _moving_ relationships, but it does so by storing each and every link-table relationship so that it can identify when the relationship "nodes" change. This is neat, but may not be a worthwhile tradeoff. Relationships don't have provenance in the BIS spec like elements do.
+
 ## Navigation properties
 
 The good news is that if you read the section on [relationship nodes](#relationships) navigation properties are nearly the same.
