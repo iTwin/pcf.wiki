@@ -48,12 +48,12 @@ An element is [something in the real world](https://www.itwinjs.org/bis/guide/fu
 
 In detail, element nodes represent [EC entities](https://www.itwinjs.org/bis/ec/ec-entity-class). Although we've used EC entities to mean iModel _things_ in PCF's documentation, here I'm using the exact definition in EC.
 
-PCF elements are different from BIS elements to keep the API simple for newcomers to infrastructure modeling. If you're familiar with BIS the mixed vocabulary may be confusing at first.
+PCF element nodes are different from BIS elements to keep the API simple for newcomers to infrastructure modeling. If you're familiar with BIS the mixed vocabulary may be confusing at first.
 
-Every element in PCF must have exactly one of two properties: a model, or a parent.
+Every element node in PCF must have exactly one of two properties: a model, or a parent.
 
-1. The model property must point to a model node. The element will nest inside of the top-level model.
-2. The parent property can point to either another element node or a modeled element node. If it points to another element it will become a child of that element, and you can specify the class of the embedding relationship. If it points to a modeled element, it will nest inside of the submodel that belongs to that element.
+1. The model property must point to a model node. Elements created from this node will nest inside of the top-level model.
+2. The parent property can point to either another element node or a modeled element node. If it points to another element, elements created from this node will become a child of that element, and you can specify the class of the embedding relationship. If the property points to a modeled element, they will nest inside of the submodel that belongs to that element.
 
 In summary, submodels in PCF behave like parent-child relationships. PCF assumes that a child element lives in the same model as its parent, so you can give an element a submodel and pretend it's just a regular element. PCF imagines an iModel as a forest of trees dangling from each of the top-level models.
 
@@ -177,9 +177,15 @@ A relationship node takes an element node to act as the source of the relationsh
 
 For most purposes, to make your `RelationshipDMO`, set the `fromType` and `toType` properties to `'IREntity'`. Then fill in the `fromAttr` and `toAttr` properties which allow PCF to find the keys of the IR instances you're relating in your source data. If you're using JSON data, say, these are the property names that store these keys.
 
-A limitation of PCF is that link-table relationships can't be moved once they're inserted into the iModel, unless the source or target elements are destroyed during the iModel pruning phase of synchronization. iTwin considers a link-table relationship to consist of three pieces: the class of the relationship, the source element, and the target element. If any part of this triple changes, like when you edit your `RelationshipNode`, PCF will consider it a new relationship despite the relationship IR instance having a unique key stuck to it.
+__Limitations and design:__ A limitation of PCF is that link-table relationships can't be moved once they're inserted into the iModel, unless the source or target elements are destroyed during the iModel pruning phase of synchronization. iTwin considers a link-table relationship to consist of three pieces: the class of the relationship, the source element, and the target element. If any part of this triple changes, like when you edit your `RelationshipNode`, PCF will consider it a new relationship despite the relationship IR instance having a unique key stuck to it.
 
-In my opinion, this behavior is counterintuitive and may be worth addressing in an update to PCF. The issue is implementation: [`fir`](https://github.com/jackson-at-bentley/fir) is a declarative synchronizer that supports _moving_ relationships, but it does so by storing each and every link-table relationship so that it can identify when the relationship "nodes" change. This is neat, but may not be a worthwhile tradeoff. Relationships don't have provenance in the BIS spec like elements do.
+In my opinion, this behavior is counterintuitive and may be worth addressing in an update to PCF. The issue is implementation: [`fir`](https://github.com/jackson-at-bentley/fir) is a declarative synchronizer that supports _moving_ relationships, but it does so by storing a map from each unique source identifier to its link-table relationship and misusing `JSONProperties` so that it can identify when the relationship "nodes" (nodes in `fir` are instances, not entities) change and find the old relationship in the iModel. This is neat, but may not be a worthwhile tradeoff. Relationships don't have provenance in the BIS spec like elements do, so when the source changes, there's no way to retrieve the stale relationship in the iModel without some trickery.
+
+A better implementation is to use the speed of SQL to maintain this mapping, although I haven't yet figured out how to model metadata like this in BIS so I thought `JSONProperties` is a better, if much slower, fit because it's designed for application data.
+
+Casey [on the difference between](https://www.itwinjs.org/bis/guide/fundamentals/element-fundamentals/#jsonproperties) `JSONProperties` and BIS:
+
+> In this manner the JsonProperties member can hold any form and complexity of externally-defined (i.e. outside of BIS) data on any element.
 
 ## Navigation properties
 
@@ -203,9 +209,19 @@ Alternatively, you can consult the the [BIS reference](https://www.itwinjs.org/b
 
 ## Aspects
 
-PCF does not currently support `bis:ElementMultiAspect`'s due to limitations of the iTwin libraries.
+PCF does not yet support `bis:ElementMultiAspect`. We're sorry! If you're interested why, skim the section that follows on PCF's design.
 
-`// TODO; API needs work for this node`
+`bis:ElementUniqueAspect` are supported using `ElementAspectNode`. This node accepts a DMO.
+
+PCF `0.2` supported unique aspects by requiring the DMO to specify the `ECInstanceId` of the element to attach to. This is still supported in `0.4`. There's an easier way now: specify the optional `elementAttr` property in your DMO and the optional `element` in your node.
+
+The former is the attribute name in your IR instances that holds the source identifier of the element the aspect will attach to, and the latter points to an element node that specifies the IR entity that aspects created from your aspect node can attach to.
+
+You may be wondering why these properties are optional. Every aspect must attach to some element. The only reason is to maintain compatibility with `0.2`. This is error-prone, however, because TypeScript won't save you from not specifying both `elementAttr` and `element`. PCF will give you an error at runtime.
+
+__Limitations and design:__ PCF does not currently support `bis:ElementMultiAspect`'s due to limitations of the iTwin libraries. Like relationships, aspects do not have provenance and there is no way to locate them with an identifier in the source data. However, unlike relationships, the iTwin APIs as of September 5, 2022 does not return the `ECInstanceId` of the apsect you insert, so there's no way to implement an alternative to provenance like there is in link-table relationships, [discussed above](#relationships). Once you insert the aspect, the aspect is gone forever and you can't maintain a map from source identifiers to `ECInstanceId`.
+
+Optional properties in the node and DMO types lead to runtime errors when the configuration of the node isn't expected. The alternative was to make a separate DMO that mandated the `element` property, and make `ElementAspectNodeProps` an exclusive union type like `ElementNode`, but unlike `ElementWithParentDMO`, a DMO with an `element` property does not warrant its own type because it's only different from `ElementAspectDMO` in its API. I went with the optional property, but dropping support for the old API is best for type safety.
 
 ## Loaders
 
