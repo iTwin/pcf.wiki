@@ -2,17 +2,15 @@
 
 This page documents the different node types in PCF. It contains everything you need to build an iModel.
 
-The universe of an iModel has four fundamental components: elements, models, and aspects, and the relationships that connect them.
+The universe of an iModel has four fundamental components: elements, models, aspects, and the relationships that connect them.
 
 Each node is responsible for exactly one IR entity in PCF and transforming its IR instances into EC instances. There are a few exceptions. Some nodes, like `ModelNode`, stand for exactly one EC instance in the iModel, and aren't responsible for any IR entities. You'll know if a node is responsible for an IR entity if PCF makes you attach a DMO to it. The IR entity is tucked away in the DMO.
 
 Each node also has a unique identifier that you need to fill in, called a `key`. Usually it's a good idea to make this the same as the node's IR entity if it's responsible for one.
 
-If you're intimately familiar with BIS and EC, you may notice that PCF has taken to calling all EC classes EC entities, even though an [EC relationship is an EC class that is not an EC entity](https://www.itwinjs.org/bis/ec/ec-class). This distinction isn't really important. For the scope of PCF, EC refers to the iModel _thing_ and IR refers to the corresponding PCF thing.
+If you're intimately familiar with BIS and EC, you may notice that PCF has taken to calling all EC classes EC entities, even though an [EC relationship is an EC class that is not an EC entity](https://www.itwinjs.org/bis/ec/ec-class). This distinction isn't really important. For the scope of PCF, EC refers to the iModel _thing_ and IR refers to the corresponding PCF thing. EC or Engineering Content is the underlying [SQL language](https://www.itwinjs.org/bis/ec) that powers BIS and other Bentley technologies.
 
 # The nodes of PCF
-
-Here are all of them. `ModeledElementNode` is new in `0.4.0-beta-1` and has not yet been published.
 
 Node type                                        | DMOs
 -------------------------------------------------|-----------------
@@ -48,14 +46,18 @@ An element is [something in the real world](https://www.itwinjs.org/bis/guide/fu
 
 In detail, element nodes represent [EC entities](https://www.itwinjs.org/bis/ec/ec-entity-class). Although we've used EC entities to mean iModel _things_ in PCF's documentation, here I'm using the exact definition in EC.
 
-PCF element nodes are different from BIS elements to keep the API simple for newcomers to infrastructure modeling. If you're familiar with BIS the mixed vocabulary may be confusing at first.
+PCF element nodes are different from BIS elements to keep the API simple for newcomers to digital twins. If you're familiar with BIS the mixed vocabulary may be confusing at first.
 
-Every element node in PCF must have exactly one of two properties: a model, or a parent.
+Every element node in PCF must have exactly one of two properties: either `model` or `parent`.
 
-1. The model property must point to a model node. Elements created from this node will nest inside of the top-level model.
-2. The parent property can point to either another element node or a modeled element node. If it points to another element, elements created from this node will become a child of that element, and you can specify the class of the embedding relationship. If the property points to a modeled element, they will nest inside of the submodel that belongs to that element.
+1. The `model` property must point to a model node. Elements created from this element node will nest inside of the top-level model.
+2. The `parent` property can point to either another element node or a modeled element node.
+    - If the property points to another element node, elements created from the child element node will become a child of some specified element formed by the parent node. _Which_ parent element is specified in the IR instances of the child element node using the `parentAttr` property in the DMO. You can specify the class of the embedding relationship in the element node.
+    - If the property points to a modeled element node, elements created from the child element node will nest inside of the sub-model of some specified element formed by the modeled element node. _Which_ modeled element is specified in the IR instances of the child element node using the `parentAttr` property in the DMO.
 
-In summary, submodels in PCF behave like parent-child relationships. PCF assumes that a child element lives in the same model as its parent, so you can give an element a submodel and pretend it's just a regular element. PCF imagines an iModel as a forest of trees dangling from each of the top-level models.
+If this sounds terribly confusing, it's because it's not fully explained and an example is coming! As long as you remember that a relationship between two nodes is actually many relationships between two classes of objects, you'll be good.
+
+Submodels in PCF behave like parent-child relationships. PCF assumes that a child element lives in the same model as its parent, so you can give an element a sub-model and pretend it's just a regular element. PCF imagines an iModel as a forest of trees dangling from each of the top-level models.
 
 ```mermaid
 flowchart TD
@@ -75,7 +77,7 @@ flowchart TD
 
 To decide what DMO to attach to your element, ask yourself, does my element need a parent or a model? If it's the former, make an object of type `ElementWithParentDMO`, otherwise make one of type `ElementDMO`. The only difference between the two is `ElementWithParentDMO` requires a `parentAttr` property, which specifies the attribute of the IR instances in the source data that holds the key of the parent IR instance.
 
-Let's do an example. Say you're using the JSON loader, so your IR instances look like this, divided into two IR entities: `tree` and `apple`.
+Let's do an example. Say you're using the JSON loader, so your IR instances look like this, divided into two IR entities: `tree` and `apple`. We've set the `defaultPrimaryKey` in our loader to `key`.
 
 ```json
 {
@@ -133,6 +135,8 @@ const appleDMO: pcf.ElementDMO = {
     // ...
 };
 ```
+
+The most confusing part of this endeavor is remembering that a parent relationship between the tree node and apple node is actually a relationship between these classes of objects (_two sets_ of objects) in the source data. A node in PCF may stand for multiple objects! Note that all three of our apples become a child of the tree on Orchard Avenue, and the tree on Pastoral Drive has no apples because it's winter.
 
 ## Modeled elements
 
