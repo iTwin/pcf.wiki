@@ -183,6 +183,8 @@ In PCF, link-table relationships can't be moved once they're inserted. They also
 
 A relationship node takes an element node to act as the source of the relationship and an element node to act as the target. Because element nodes are each responsible for an IR entity, a relationship node defines a relationship between two IR entities, or more precisely, relationships between their IR instances. PCF is also capable of hanging relationships between EC instances that already exist in the iModel, but you should rarely need that capability.
 
+So don't forget your `source` and `target` properties in the node! Otherwise PCF will think you're trying to relate EC instances.
+
 For most purposes, to make your `RelationshipDMO`, set the `fromType` and `toType` properties to `'IREntity'`. Then fill in the `fromAttr` and `toAttr` properties which allow PCF to find the keys of the IR instances you're relating in your source data. If you're using JSON data, say, `fromAttr` and `toAttr` are the property names that store these keys.
 
 __Limitations and design:__ A limitation of PCF is that link-table relationships can't be moved or updated once they're inserted into the iModel, unless the source or target elements are destroyed during the iModel pruning phase of synchronization. iTwin considers a link-table relationship to consist of three pieces: the class of the relationship, the source element, and the target element. If any part of this triple changes, like when you edit your `RelationshipNode`, PCF will consider it a new relationship despite the relationship IR instance having a unique key stuck to it.
@@ -201,11 +203,13 @@ In the future, because it's tedious to specify `'IREntity'` twice for each relat
 
 The good news is that if you read the section on [relationship nodes](#relationships) navigation properties are nearly the same.
 
+Again don't forget your `source` and `target` properties in the node! Otherwise PCF will think you're trying to relate EC instances. Unless that's what you want to do.
+
 The `toAttr` refers to the attribute of the relationship IR instances in your source data that holds the key of the IR instance that will be receiving the foreign key.
 
 Never mind, that's confusing. Let's try that again.
 
-Take the relationship [`bis:ExternalSourceIsInRepository`](https://www.itwinjs.org/bis/domains/biscore.ecschema/#externalsourceisinrepository). The source multiplicity is zero or more, and the target multiplicity is zero or one, from external sources to repository. If you [think about it for a second](https://www.itwinjs.org/bis/guide/fundamentals/relationship-fundamentals/#navigation-properties) this means that the external sources must eat the foreign key, because there are potentially infinitely many of them and only one repository. They must _point at_ the repository, so our `toAttr` is going to be IR instances that make external sources.
+Take the relationship [`bis:ExternalSourceIsInRepository`](https://www.itwinjs.org/bis/domains/biscore.ecschema/#externalsourceisinrepository). The source multiplicity is zero or more, and the target multiplicity is zero or one, from external sources to repository. If you [think about it for a second](https://www.itwinjs.org/bis/guide/fundamentals/relationship-fundamentals/#navigation-properties) this means that the external sources must eat the foreign key, because there are potentially infinitely many of them and only one repository. They must _point at_ the repository, so our `toAttr` attribute in the source data is going to hold keys of IR instances from an IR entity representing external sources.
 
 There's one more thing we have to stick in our `RelatedElementDMO`. That's the obtuse property `ecProperty`. This means: What does the TypeScript API call this navigation property when we're trying to construct our target type, in our case, an `ExternalSourceAspect`?
 
@@ -216,6 +220,8 @@ To answer this, we pull up the [iTwin reference](https://www.itwinjs.org/referen
 Sure enough, the navigation property that points at a repository is called `source`, so we use that for `ecProperty`.
 
 Alternatively, you can consult the the [BIS reference](https://www.itwinjs.org/bis/domains/biscore.ecschema/#externalsourceaspect) and look at the property name of the navigation property you want, but make sure it's compatible with the iTwin "props" type. We need `source` and not `Source`. JavaScript property names are case-sensitive.
+
+__Limitations and design:__ I still haven't figured out why the `source` property of `RelatedElementNode` isn't optional. I think you should also be able to use a `Loader` for it.
 
 ## Aspects
 
