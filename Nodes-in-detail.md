@@ -57,7 +57,7 @@ Every element node in PCF must have exactly one of two properties: either `model
 
 If this sounds terribly confusing, it's because it's not fully explained and an example is coming! As long as you remember that a relationship between two nodes is actually many relationships between two classes of objects, you'll be good.
 
-Submodels in PCF behave like parent-child relationships. PCF assumes that a child element lives in the same model as its parent, so you can give an element a sub-model and pretend it's just a regular element. PCF imagines an iModel as a forest of trees dangling from each of the top-level models.
+Sub-models in PCF behave like parent-child relationships. PCF assumes that a child element lives in the same model as its parent, so you can give an element a sub-model and pretend it's just a regular element. PCF imagines an iModel as a forest of trees dangling from each of the top-level models.
 
 ```mermaid
 flowchart TD
@@ -140,17 +140,19 @@ The most confusing part of this endeavor is remembering that a parent relationsh
 
 ## Modeled elements
 
-If you want to give an element a submodel, use a modeled element node. It's the same as a regular element except that you have to give it the class of the model [you want it to own](https://www.itwinjs.org/bis/domains/biscore.ecschema/#modelmodelselement).
+If you want to give an element a sub-model, use a modeled element node. It's the same as a regular element except that you have to give it the class of the model [you want it to own](https://www.itwinjs.org/bis/domains/biscore.ecschema/#modelmodelselement).
 
-In the diagram below, the tree on the left is a subtree of an iModel seen through the eyes of BIS. On the right is the same subtree as seen by PCF. The rectangles are models, and the circles elements. In the left subtree, the dashed element represents a modeled element. In the right subtree, that same element looks like it only contains children. The submodel is abstracted away even though the effect is the same.
+In the diagram below, the tree on the left is a subtree of an iModel seen through the eyes of BIS. On the right is the same subtree as seen by PCF. The rectangles are models, and the circles elements. In the left subtree, the dashed element represents a modeled element. In the right subtree, that same element looks like it only contains children. The sub-model is abstracted away even though the effect is the same.
+
+Please read [the section on elements](#elements) if this doesn't make sense yet.
 
 ```mermaid
 flowchart LR
     subgraph model [" "]
         1(( )) --- 2(( )) --- 3(( )) & 4(( ))
-        3 --- submodel
+        3 --- sub-model
         4 --- 7(( ))
-        subgraph submodel [" "]
+        subgraph sub-model [" "]
             direction TB
             6(( )) --- 8(( )) & 9(( ))
         end
@@ -175,13 +177,13 @@ flowchart LR
 
 ## Relationships
 
-Relationship nodes in PCF map to link-table relationships in BIS. These are distinct from navigation properties, or foreign-key relationships. The iTwin API has its own API for each. Link-table relationships are handled by the [`Relationship`](https://www.itwinjs.org/reference/core-backend/relationships/relationship) class, while foreign-key relationships are handled by the [`RelatedElement`](https://www.itwinjs.org/reference/core-common/entities/relatedelement) class.
+Relationship nodes in PCF map to link-table relationships in BIS. These are distinct from navigation properties, or foreign-key relationships. The iTwin libraries have an API for each. Link-table relationships are handled by the [`Relationship`](https://www.itwinjs.org/reference/core-backend/relationships/relationship) class, while foreign-key relationships are handled by the [`RelatedElement`](https://www.itwinjs.org/reference/core-common/entities/relatedelement) class.
 
 In PCF, link-table relationships can't be moved once they're inserted. They also can't be _updated_ if they have additional properties like those specified in a custom schema because PCF does not supply a `modifyProps` for link-table relationships. The latter is an easy fix, the former not so much. If you're interested why, see the section on PCF's design below.
 
-A relationship node takes an element node to act as the source of the relationship and an element node to act as the target. Because element nodes are each responsible for an IR entity, a relationship node defines a relationship between two IR entities. PCF is also capable of hanging relationships between EC instances that already exist in the iModel, but you should rarely need that capability.
+A relationship node takes an element node to act as the source of the relationship and an element node to act as the target. Because element nodes are each responsible for an IR entity, a relationship node defines a relationship between two IR entities, or more precisely, relationships between their IR instances. PCF is also capable of hanging relationships between EC instances that already exist in the iModel, but you should rarely need that capability.
 
-For most purposes, to make your `RelationshipDMO`, set the `fromType` and `toType` properties to `'IREntity'`. Then fill in the `fromAttr` and `toAttr` properties which allow PCF to find the keys of the IR instances you're relating in your source data. If you're using JSON data, say, these are the property names that store these keys.
+For most purposes, to make your `RelationshipDMO`, set the `fromType` and `toType` properties to `'IREntity'`. Then fill in the `fromAttr` and `toAttr` properties which allow PCF to find the keys of the IR instances you're relating in your source data. If you're using JSON data, say, `fromAttr` and `toAttr` are the property names that store these keys.
 
 __Limitations and design:__ A limitation of PCF is that link-table relationships can't be moved or updated once they're inserted into the iModel, unless the source or target elements are destroyed during the iModel pruning phase of synchronization. iTwin considers a link-table relationship to consist of three pieces: the class of the relationship, the source element, and the target element. If any part of this triple changes, like when you edit your `RelationshipNode`, PCF will consider it a new relationship despite the relationship IR instance having a unique key stuck to it.
 
@@ -192,6 +194,8 @@ A better implementation is to use the speed of SQL to maintain this mapping, alt
 Casey [on the difference between](https://www.itwinjs.org/bis/guide/fundamentals/element-fundamentals/#jsonproperties) `JSONProperties` and BIS:
 
 > In this manner the JsonProperties member can hold any form and complexity of externally-defined (i.e. outside of BIS) data on any element.
+
+In the future, because it's tedious to specify `'IREntity'` twice for each relationship you want to define, `fromType` and `toType` should be optional.
 
 ## Navigation properties
 
